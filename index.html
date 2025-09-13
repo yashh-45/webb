@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Random Spark — a tiny random website</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#6ee7b7;--muted:#94a3b8}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(120deg,#071022 0%, #08162a 50%, #0f2333 100%);color:#e6eef6;display:flex;align-items:center;justify-content:center;padding:24px}
+    .wrap{max-width:1000px;width:100%;display:grid;grid-template-columns:1fr 360px;gap:20px}
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+    h1{font-size:20px;margin:0}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04);padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+
+    /* Left column */
+    .hero{min-height:320px;padding:28px;display:flex;flex-direction:column;gap:14px}
+    .big{font-size:28px;line-height:1.05;margin:0}
+    .lead{color:var(--muted);margin:0}
+    .controls{display:flex;gap:10px;margin-top:auto}
+    button, .btn{appearance:none;border:0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);color:inherit;cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#60a5fa);color:#052023;font-weight:700}
+    .output{margin-top:8px;padding:14px;border-radius:10px;background:rgba(255,255,255,0.02);font-size:16px}
+
+    /* Right column */
+    .side{display:flex;flex-direction:column;gap:14px}
+    .palette{display:flex;gap:8px}
+    .swatch{width:44px;height:44px;border-radius:8px;box-shadow:inset 0 -6px 12px rgba(0,0,0,0.2)}
+    .gallery{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .photo{height:80px;background-size:cover;background-position:center;border-radius:8px}
+    footer{grid-column:1/-1;text-align:center;color:var(--muted);margin-top:10px;font-size:13px}
+
+    /* responsive */
+    @media (max-width:880px){.wrap{grid-template-columns:1fr}.side{order:2}.hero{order:1}}
+
+    /* little logo */
+    .logo{display:inline-flex;align-items:center;gap:8px}
+    .logo .mark{width:36px;height:36px;border-radius:8px;background:linear-gradient(180deg,#7ef2c1,#60a5fa);display:inline-block}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo"><span class="mark" aria-hidden></span><h1>Random Spark</h1></div>
+      <div class="meta" style="color:var(--muted)">A tiny playful generator • no tracking</div>
+    </header>
+
+    <main class="card hero">
+      <p class="big">Stuck? Here's something random to inspire you.</p>
+      <p class="lead">Press the buttons to get a random idea, quote, color palette, or mini challenge. Mix & match — creativity loves accident.</p>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" id="btnIdea">Random Idea</button>
+        <button class="btn" id="btnQuote">Random Quote</button>
+        <button class="btn" id="btnPalette">Random Palette</button>
+        <button class="btn" id="btnChallenge">Mini Challenge</button>
+        <button class="btn" id="btnSurprise">Surprise Me</button>
+      </div>
+
+      <div class="output card" id="output">Try it — click any button above.</div>
+
+      <div class="controls">
+        <label style="color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px"><input type="checkbox" id="animateBg"> animated background</label>
+        <button class="btn" id="btnShare">Copy to clipboard</button>
+      </div>
+    </main>
+
+    <aside class="card side">
+      <div>
+        <strong style="display:block">Color palette</strong>
+        <div class="palette" id="palette">
+          <div class="swatch" style="background:#6ee7b7"></div>
+          <div class="swatch" style="background:#60a5fa"></div>
+          <div class="swatch" style="background:#fca5a5"></div>
+          <div class="swatch" style="background:#fde68a"></div>
+        </div>
+      </div>
+
+      <div>
+        <strong style="display:block">Random gallery</strong>
+        <div class="gallery" id="gallery">
+          <div class="photo" style="background-image:url('https://picsum.photos/200/140?random=1')"></div>
+          <div class="photo" style="background-image:url('https://picsum.photos/200/140?random=2')"></div>
+          <div class="photo" style="background-image:url('https://picsum.photos/200/140?random=3')"></div>
+          <div class="photo" style="background-image:url('https://picsum.photos/200/140?random=4')"></div>
+        </div>
+      </div>
+
+      <div>
+        <strong style="display:block">Mini tools</strong>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" id="btnName">Name idea</button>
+          <button class="btn" id="btnTimer">2-minute timer</button>
+        </div>
+        <div id="mini" style="margin-top:8px;color:var(--muted);font-size:13px">Ready.</div>
+      </div>
+    </aside>
+
+    <footer>Made with curiosity • Press "Surprise Me" for a random mashup</footer>
+  </div>
+
+  <script>
+    // data pools
+    const ideas = [
+      'Start a tiny newsletter about one street you love.',
+      'Design a single-page zine: 4 panels about your week.',
+      'Make a 30-second stop-motion of your desk objects.',
+      'Teach someone a tiny skill in 3 steps and record it.'
+    ];
+    const quotes = [
+      'Do small things with great love. — Mother Teresa',
+      'Simplicity is the ultimate sophistication. — Leonardo da Vinci',
+      'Creativity is intelligence having fun. — Albert Einstein',
+      'You miss 100% of the shots you don\'t take. — Wayne Gretzky'
+    ];
+    const challenges = [
+      'Write a 6-word story in 2 minutes.',
+      'Sketch the view outside your window in 5 minutes.',
+      'Make a 15-second sound collage from your phone.',
+      'Describe the color blue without naming objects.'
+    ];
+    const palettes = [
+      ['#6ee7b7','#60a5fa','#fca5a5','#fde68a'],
+      ['#c7b8ff','#7dd3fc','#fbcfe8','#fef3c7'],
+      ['#ffedd5','#fecaca','#ffd7ba','#d1fae5'],
+      ['#dbeafe','#c7f9cc','#ffe4e6','#fff1cc']
+    ];
+
+    const out = document.getElementById('output');
+    const paletteEl = document.getElementById('palette');
+    const gallery = document.getElementById('gallery');
+    const mini = document.getElementById('mini');
+
+    function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+
+    document.getElementById('btnIdea').onclick = ()=> out.textContent = pick(ideas);
+    document.getElementById('btnQuote').onclick = ()=> out.textContent = pick(quotes);
+    document.getElementById('btnChallenge').onclick = ()=> out.textContent = pick(challenges);
+    document.getElementById('btnPalette').onclick = ()=> applyPalette(pick(palettes));
+    document.getElementById('btnSurprise').onclick = surprise;
+
+    document.getElementById('btnShare').onclick = ()=>{
+      navigator.clipboard.writeText(out.textContent || '')
+        .then(()=> alert('Copied!'))
+        .catch(()=> alert('Copy failed'))
+    }
+
+    document.getElementById('btnName').onclick = ()=>{
+      const words = ['Nova','Mint','Anchor','Echo','Drift','Pixel','Grove','Nimbus'];
+      mini.textContent = pick(words) + ' ' + pick(['Lab','Studio','Diary','Deck','Loop']);
+    }
+
+    document.getElementById('btnTimer').onclick = ()=>{
+      let sec = 120; mini.textContent = format(sec);
+      const id = setInterval(()=>{
+        sec--; mini.textContent = format(sec);
+        if(sec<=0){clearInterval(id); mini.textContent = 'Done!';}
+      },1000);
+      function format(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+    }
+
+    function applyPalette(p){
+      // update swatches
+      paletteEl.querySelectorAll('.swatch').forEach((s,i)=>s.style.background = p[i]||p[0]);
+      // update css accent via root
+      document.documentElement.style.setProperty('--accent', p[1]||p[0]);
+      out.textContent = 'Applied palette: ' + p.join(' ');
+    }
+
+    function surprise(){
+      const choice = Math.random();
+      if(choice<0.25) document.getElementById('btnIdea').click();
+      else if(choice<0.5) document.getElementById('btnQuote').click();
+      else if(choice<0.75) document.getElementById('btnPalette').click();
+      else document.getElementById('btnChallenge').click();
+
+      // refresh gallery images
+      gallery.querySelectorAll('.photo').forEach((p,i)=>{
+        p.style.backgroundImage = `url('https://picsum.photos/200/140?random=${Math.floor(Math.random()*1000)+i}')`
+      });
+    }
+
+    // animated background optional (simple floating gradient)
+    let animId = null;
+    document.getElementById('animateBg').onchange = function(){
+      if(this.checked) startBg(); else stopBg();
+    }
+    function startBg(){
+      let t=0; animId = setInterval(()=>{
+        t+=0.01; document.body.style.background = `linear-gradient(${Math.floor(t*60)}deg, rgba(7,16,34,1) 0%, rgba(8,26,42,1) 50%, rgba(15,35,51,1) 100%)`;
+      },33)}
+    function stopBg(){clearInterval(animId);animId=null;document.body.style.background = ''}
+
+    // small accessibility: keyboard shortcuts
+    window.addEventListener('keydown', e=>{
+      if(e.key==='1') document.getElementById('btnIdea').click();
+      if(e.key==='2') document.getElementById('btnQuote').click();
+      if(e.key==='3') document.getElementById('btnPalette').click();
+      if(e.key==='4') document.getElementById('btnChallenge').click();
+      if(e.key==='5') document.getElementById('btnSurprise').click();
+    })
+
+    // initial small surprise on load
+    setTimeout(()=>{document.getElementById('btnSurprise').click()},600);
+  </script>
+</body>
+</html>
